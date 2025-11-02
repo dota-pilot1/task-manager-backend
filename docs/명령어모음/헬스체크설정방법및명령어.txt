@@ -1,0 +1,63 @@
+# 헬스 체크 설정 방법 및 명령어
+
+## 1. build.gradle 의존성 추가
+implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+## 2. application.properties 설정
+# Actuator
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=always
+
+## 3. 헬스 체크 URL
+http://localhost:9090/actuator/health
+
+## 4. 커맨드 라인에서 헬스 체크
+curl http://localhost:9090/actuator/health
+
+## 5. 상세 정보 포함 헬스 체크
+curl http://localhost:9090/actuator/health | jq
+
+## 6. DB 헬스 체크 (컨테이너 내부)
+docker exec task-manager-postgres pg_isready -U admin -d taskmanager
+
+## 7. Redis 헬스 체크 (컨테이너 내부)
+docker exec task-manager-redis redis-cli ping
+
+## 8. Docker Compose 헬스 체크 상태
+docker-compose ps
+
+## 9. 전체 Actuator 엔드포인트 확인
+http://localhost:9090/actuator
+
+## 10. 응답 예시
+# 정상 상태
+{
+  "status": "UP",
+  "components": {
+    "db": {
+      "status": "UP"
+    },
+    "diskSpace": {
+      "status": "UP"
+    },
+    "ping": {
+      "status": "UP"
+    },
+    "redis": {
+      "status": "UP"
+    }
+  }
+}
+
+# 비정상 상태
+{
+  "status": "DOWN",
+  "components": {
+    "db": {
+      "status": "DOWN",
+      "details": {
+        "error": "Connection refused"
+      }
+    }
+  }
+}

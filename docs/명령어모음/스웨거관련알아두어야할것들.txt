@@ -1,0 +1,247 @@
+# Swagger 관련 알아두어야 할 것들
+
+## Swagger UI 접속
+http://localhost:9090/swagger-ui.html
+http://localhost:9090/swagger-ui/index.html
+
+## OpenAPI 문서
+http://localhost:9090/api-docs
+http://localhost:9090/api-docs.yaml
+
+---
+
+## 1. 주요 어노테이션
+
+### Controller 레벨
+@Tag(name = "태그명", description = "설명")
+- 컨트롤러를 그룹핑하고 설명 추가
+
+### Method 레벨
+@Operation(summary = "요약", description = "상세 설명")
+- API 메서드에 대한 설명 추가
+
+@ApiResponses({
+    @ApiResponse(responseCode = "200", description = "성공"),
+    @ApiResponse(responseCode = "404", description = "리소스 없음")
+})
+- 응답 코드별 설명 추가
+
+@Parameter(description = "파라미터 설명", required = true)
+- 메서드 파라미터에 대한 설명
+
+### DTO/Entity 레벨
+@Schema(description = "스키마 설명")
+- 클래스나 필드에 대한 설명
+
+@Schema(description = "이름", example = "홍길동", required = true)
+- 필드 상세 설명 및 예시 값
+
+## 2. Security 설정 주의사항
+
+Spring Security 사용 시 Swagger UI 접근 허용 필요:
+
+@Configuration
+public class SecurityConfig {
+    private static final String[] WHITE_LIST = {
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/api-docs/**",
+        "/swagger-resources/**"
+    };
+    
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -> auth
+            .requestMatchers(WHITE_LIST).permitAll()
+            .anyRequest().authenticated()
+        );
+        return http.build();
+    }
+}
+
+## 3. 프로덕션 환경 설정
+
+### 프로덕션에서 Swagger 비활성화
+# application-prod.properties
+springdoc.swagger-ui.enabled=false
+springdoc.api-docs.enabled=false
+
+## 4. API 버전 관리
+
+@RestController
+@RequestMapping("/api/v1/users")
+@Tag(name = "User API v1", description = "사용자 관리 API 버전 1")
+public class UserController {
+    // v1 API
+}
+
+@RestController
+@RequestMapping("/api/v2/users")
+@Tag(name = "User API v2", description = "사용자 관리 API 버전 2")
+public class UserControllerV2 {
+    // v2 API
+}
+
+## 5. 커스텀 설정
+
+@Configuration
+public class OpenApiConfig {
+    
+    @Bean
+    public OpenAPI customOpenAPI() {
+        return new OpenAPI()
+            .info(new Info()
+                .title("Task Manager API")
+                .version("1.0.0")
+                .description("작업 관리 시스템 API 문서")
+                .contact(new Contact()
+                    .name("개발팀")
+                    .email("dev@example.com")
+                    .url("https://example.com"))
+                .license(new License()
+                    .name("Apache 2.0")
+                    .url("https://www.apache.org/licenses/LICENSE-2.0.html")))
+            .servers(List.of(
+                new Server().url("http://localhost:9090").description("로컬 서버"),
+                new Server().url("https://api.example.com").description("운영 서버")
+            ));
+    }
+}
+
+## 6. JWT 인증 설정
+
+@Configuration
+public class OpenApiConfig {
+    
+    @Bean
+    public OpenAPI customOpenAPI() {
+        return new OpenAPI()
+            .components(new Components()
+                .addSecuritySchemes("bearer-jwt",
+                    new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")
+                        .in(SecurityScheme.In.HEADER)
+                        .name("Authorization")))
+            .addSecurityItem(new SecurityRequirement()
+                .addList("bearer-jwt"));
+    }
+}
+
+## 7. 페이징 처리 예시
+
+@Operation(summary = "작업 목록 조회 (페이징)")
+@GetMapping
+public Page<Task> getTasks(
+    @Parameter(description = "페이지 번호", example = "0")
+    @RequestParam(defaultValue = "0") int page,
+    
+    @Parameter(description = "페이지 크기", example = "20")
+    @RequestParam(defaultValue = "20") int size,
+    
+    @Parameter(description = "정렬 기준", example = "createdAt,desc")
+    @RequestParam(defaultValue = "createdAt,desc") String sort
+) {
+    return taskService.getTasks(page, size, sort);
+}
+
+## 8. 파일 업로드 예시
+
+@Operation(summary = "파일 업로드")
+@PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity<String> uploadFile(
+    @Parameter(description = "업로드할 파일", required = true)
+    @RequestParam("file") MultipartFile file
+) {
+    return ResponseEntity.ok("업로드 성공");
+}
+
+## 9. Enum 타입 문서화
+
+public enum TaskStatus {
+    @Schema(description = "할 일")
+    TODO,
+    
+    @Schema(description = "진행 중")
+    IN_PROGRESS,
+    
+    @Schema(description = "완료")
+    COMPLETED,
+    
+    @Schema(description = "보류")
+    ON_HOLD
+}
+
+## 10. Hidden 설정 (문서에서 제외)
+
+@Operation(hidden = true)  // Swagger에서 숨김
+@GetMapping("/internal")
+public String internalApi() {
+    return "내부 API";
+}
+
+@Schema(hidden = true)  // 특정 필드 숨김
+private String internalField;
+
+## 11. 그룹화 및 정렬
+
+# application.properties
+springdoc.swagger-ui.operations-sorter=alpha  # 메서드 알파벳순 정렬
+springdoc.swagger-ui.tags-sorter=alpha        # 태그 알파벳순 정렬
+springdoc.swagger-ui.doc-expansion=none       # 기본 접힘 상태
+
+## 12. 유용한 팁
+
+1. 예제 값 제공
+   - @Schema(example = "값")을 사용하여 실제 사용 예시 제공
+
+2. Validation 어노테이션 활용
+   - @NotNull, @Size, @Min, @Max 등은 자동으로 문서에 반영됨
+
+3. 일관된 응답 형식
+   - ResponseEntity<T>를 사용하여 HTTP 상태 코드와 함께 반환
+
+4. 에러 응답 문서화
+   - @ApiResponse로 모든 가능한 에러 코드 문서화
+
+5. 테스트 환경 제공
+   - Try it out 기능을 활용하여 직접 API 테스트 가능
+
+## 13. 성능 고려사항
+
+1. 프로덕션에서는 비활성화 권장
+2. API 문서는 빌드 시 정적 파일로 생성 고려
+3. 대규모 API의 경우 그룹화 필수
+
+## 14. 자주 발생하는 문제
+
+### 404 에러
+- Security 설정에서 Swagger 경로 허용 확인
+- context-path 설정 확인
+
+### API가 표시되지 않음
+- @RestController 사용 확인
+- Component Scan 범위 확인
+- @Hidden 어노테이션 확인
+
+### DTO가 제대로 표시되지 않음
+- Getter/Setter 확인
+- Jackson 설정 확인
+- @Schema 어노테이션 활용
+
+## 15. 유용한 설정
+
+# application.properties
+# 특정 패키지만 스캔
+springdoc.packages-to-scan=com.nexushub.task_manager.controller
+
+# 특정 경로만 문서화
+springdoc.paths-to-match=/api/**
+
+# 기본 응답 코드 설명 제거
+springdoc.override-with-generic-response=false
+
+# Swagger UI 캐싱 비활성화
+springdoc.swagger-ui.disable-swagger-default-url=true

@@ -1,0 +1,33 @@
+# PostgreSQL 필수 명령어
+
+## Docker Compose 명령어
+docker-compose up -d              # 컨테이너 시작 (백그라운드)
+docker-compose down               # 컨테이너 중지 및 삭제
+docker-compose ps                 # 실행 중인 컨테이너 확인
+docker-compose logs postgres      # PostgreSQL 로그 확인
+
+## 컨테이너 접속
+docker exec -it task-manager-postgres psql -U admin -d taskmanager
+
+## 데이터베이스 명령어
+\l                                # 데이터베이스 목록
+\c taskmanager                    # 데이터베이스 연결
+\dt                               # 테이블 목록
+\d table_name                     # 테이블 구조 확인
+\du                               # 사용자 목록
+\q                                # psql 종료
+
+## SQL 기본 명령어
+SELECT * FROM table_name;                          # 테이블 조회
+SELECT * FROM table_name LIMIT 10;                 # 10개만 조회
+INSERT INTO table_name (col1, col2) VALUES (val1, val2);  # 데이터 삽입
+UPDATE table_name SET col1 = val1 WHERE id = 1;    # 데이터 수정
+DELETE FROM table_name WHERE id = 1;               # 데이터 삭제
+DROP TABLE table_name;                             # 테이블 삭제
+
+## 데이터베이스 관리
+CREATE DATABASE dbname;           # 데이터베이스 생성
+DROP DATABASE dbname;             # 데이터베이스 삭제
+
+## 헬스 체크
+docker exec task-manager-postgres pg_isready -U admin -d taskmanager

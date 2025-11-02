@@ -1,0 +1,45 @@
+# Test API 테스트 방법
+
+## 1. 브라우저로 테스트
+http://localhost:9090/api/test/hello
+http://localhost:9090/api/test/hello?name=홍길동
+
+## 2. curl 명령어로 테스트
+curl http://localhost:9090/api/test/hello
+curl "http://localhost:9090/api/test/hello?name=홍길동"
+
+## 3. Swagger UI로 테스트
+
+### 3-1. Swagger UI 접속
+http://localhost:9090/swagger-ui.html
+
+### 3-2. 테스트 방법
+1. Swagger UI 페이지에서 'Test' 태그 찾기
+2. 'GET /api/test/hello' API 클릭
+3. 'Try it out' 버튼 클릭
+4. name 파라미터에 원하는 이름 입력 (선택사항)
+5. 'Execute' 버튼 클릭
+6. Response body에서 결과 확인
+
+### 3-3. 예상 응답
+{
+  "Hello, World!"
+}
+
+또는 name 파라미터를 "홍길동"으로 입력하면:
+{
+  "Hello, 홍길동!"
+}
+
+## 4. 패키지 구조
+test/
+├── application/
+│   └── HelloService.java          # 비즈니스 로직
+└── interfaces/
+    └── api/
+        └── HelloController.java    # REST API 엔드포인트
+
+## 5. 참고사항
+- 이 API는 Spring Security 설정에서 인증 없이 접근 가능
+- DDD 스타일의 계층 구조로 구성됨
+- Swagger 문서에 자동으로 포함됨
